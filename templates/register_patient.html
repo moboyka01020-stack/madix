@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Register New Patient - Dentrix</title>
+    <title>Register New Patient - MADIX System</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
@@ -27,7 +27,7 @@
             </div>
             <div>
                 <label for="age">Age:</label>
-                <input type="number" id="age" name="age" style="width: 100px;">
+                <input type="number" id="age" name="age" value="0" style="width: 100px;">
             </div>
             <div>
                 <label for="occupation">Occupation:</label>
@@ -53,7 +53,7 @@
             </div>
             
             <hr>
-            <button type="submit">Save Patient File</button>
+            <button type="submit" class="btn-success">Save Patient File</button>
         </form>
     </div>
 </body>
