@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Doctor Dashboard - Dentrix</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div>
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="flash-message flash-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+        
+        <h1>Welcome to MADIX System</h1>
+        <p>This is your control panel.</p>
+        
+        <hr>
+        
+        <h2 class="section-title">Clinic Overview</h2>
+        <div class="dashboard-stats">
+            <div class="stat-card patients">
+                <h4>Total Registered Patients</h4>
+                <span class="value">{{ total_patients }}</span> 
+                <p style="font-size: 0.85rem; color: #28a745;">Registered in system</p>
+            </div>
+            
+            <div class="stat-card appointments">
+                <h4>Upcoming Appointments</h4>
+                <span class="value">{{ upcoming_appointments }}</span>
+                <p style="font-size: 0.85rem; color: #ffc107;">Today: {{ today_appointments }} appointments</p>
+            </div>
+            
+            <div class="stat-card risk">
+                <h4>Average Risk Score</h4>
+                <span class="value">45%</span> 
+                <p style="font-size: 0.85rem; color: #dc3545;">(Based on last 30 assessments)</p>
+            </div>
+        </div>
+
+        <h2 class="section-title">Patient Management</h2>
+        
+        <a href="{{ url_for('show_register_page') }}">
+            <button class="btn-primary" style="font-size: 20px;">+ Register New Patient</button>
+        </a>
+        <hr>
+
+        <form action="{{ url_for('handle_search') }}" method="post" style="margin-bottom: 20px;">
+            <input type="text" name="query" placeholder="Search by Name or Phone Number..." style="width: 300px; padding: 10px;" value="{{ search_query if search_query else '' }}">
+            <button type="submit" class="btn-primary" style="padding: 10px 15px;">Search</button>
+            <a href="{{ url_for('dashboard') }}" class="btn-secondary" style="padding: 10px 15px;">Clear Search</a>
+        </form>
+
+        <h2>{% if search_performed %}Search Results for '{{ search_query }}'{% else %}Registered Patient List{% endif %}</h2>
+        
+        <table>
+            <thead>
+                <tr>
+                    <th>Full Name</th>
+                    <th>Phone Number</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if patients %} 
+                    {% for patient in patients %}
+                    <tr>
+                        <td>{{ patient['full_name'] }}</td>
+                        <td>{{ patient['phone'] }}</td>
+                        <td>
+                            <a href="{{ url_for('view_patient', patient_id=patient['id']) }}" class="action-link">
+                                View Medical Record
+                            </a> 
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="3">No registered patients found.</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+        
+        <br>
+        <a href="{{ url_for('logout') }}" class="logout-link">Logout</a>
+    </div>
+</body>
+</html>

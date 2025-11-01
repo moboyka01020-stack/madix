@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Patient Profile: {{ patient['full_name'] }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div>
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="flash-message flash-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+
+        <a href="{{ url_for('dashboard') }}" class="logout-link"> &lt; Back to Dashboard</a>
+        
+        <h1>Patient Profile: {{ patient['full_name'] }} (File #{{ patient['id'] }})</h1>
+        
+        <div class="profile-container">
+            <div class="profile-col-left">
+                <h2 class="section-title">Personal & Medical History</h2>
+                <p><strong>Name:</strong> {{ patient['full_name'] }}</p>
+                <p><strong>Phone:</strong> {{ patient['phone'] }}</p>
+                <p><strong>Address:</strong> {{ patient['address'] }}</p>
+                <p><strong>Age:</strong> {{ patient['age'] }}</p>
+                <p><strong>Occupation:</strong> {{ patient['occupation'] }}</p>
+                <p><strong>Marital Status:</strong> {{ patient['marital_status'] }}</p>
+                <hr>
+                <p><strong>Chief Complaint:</strong> {{ patient['chief_complaint'] }}</p>
+                <p><strong>Medical History:</strong> {{ patient['medical_history'] }}</p>
+                <p><strong>Surgical History:</strong> {{ patient['surgical_history'] }}</p>
+
+                <hr>
+                <h4>Patient Account Management</h4>
+                {% if not patient['user_id'] %}
+                    <a href="{{ url_for('create_patient_user', patient_id=patient['id']) }}">
+                        <button class="btn-primary">Create Patient Login Account</button>
+                    </a>
+                {% else %}
+                    <p>This patient has a login account.</p>
+                {% endif %}
+                
+                <a href="{{ url_for('edit_patient', patient_id=patient['id']) }}">
+                    <button class="btn-warning">Edit Profile Data</button>
+                </a>
+                
+                <form action="{{ url_for('delete_patient', patient_id=patient['id']) }}" method="POST" 
+                      onsubmit="return confirm('WARNING! Are you sure you want to permanently delete this patient and ALL their medical records? This action cannot be undone.');"
+                      style="display: inline;">
+                    <button type="submit" class="btn-danger">Permanently Delete Patient</button>
+                </form>
+                
+                <h2 class="section-title" style="margin-top: 30px;">Next Appointment</h2>
+                {% if next_appointment %}
+                    <div class="next-appointment">
+                        <strong>Date:</strong> {{ next_appointment['appointment_datetime'] }}<br>
+                        <strong>Reason:</strong> {{ next_appointment['reason'] }}<br>
+                        <strong>Status:</strong> {{ next_appointment['status'] }}
+                    </div>
+                {% else %}
+                    <div class="flash-message flash-info">No upcoming appointments scheduled.</div>
+                {% endif %}
+                
+                <h2 class="section-title" style="margin-top: 30px;">Book New Appointment</h2>
+                <form action="{{ url_for('handle_add_appointment', patient_id=patient['id']) }}" method="POST">
+                    <div>
+                        <label for="app_datetime">Date & Time:</label>
+                        <input type="datetime-local" id="app_datetime" name="appointment_datetime" required>
+                    </div>
+                    <div>
+                        <label for="app_reason">Reason:</label>
+                        <textarea id="app_reason" name="reason" style="height: 40px;"></textarea>
+                    </div>
+                    <button type="submit" class="btn-warning">Save Appointment</button>
+                </form>
+                
+                <h2 class="section-title" style="margin-top: 30px;">All Appointments</h2>
+                <table>
+                    <thead>
+                        <tr> <th>Date & Time</th> <th>Reason</th> <th>Status</th> </tr>
+                    </thead>
+                    <tbody>
+                        {% for appt in appointments %}
+                        <tr>
+                            <td>{{ appt['appointment_datetime'] }}</td>
+                            <td>{{ appt['reason'] }}</td>
+                            <td>{{ appt['status'] }}</td>
+                        </tr>
+                        {% endfor %}
+                        {% if not appointments %}
+                        <tr> <td colspan="3">No appointments found.</td> </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="profile-col-right">
+                
+                <h2 class="section-title">Caries Risk Assessment (CRA)</h2>
+                <form action="{{ url_for('handle_risk_assessment', patient_id=patient['id']) }}" method="POST">
+                    <div>
+                        <label for="caries_history">1. Previous Caries (History):</label>
+                        <select name="caries_history" id="caries_history" required>
+                            <option value="5" {% if risk_score and risk_score['caries_history'] == 5 %}selected{% endif %}>Yes (High Risk - Score 5)</option>
+                            <option value="1" {% if risk_score and risk_score['caries_history'] == 1 %}selected{% endif %}>No (Low Risk - Score 1)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="diet_frequency">2. Sugar/Snack Frequency:</label>
+                        <select name="diet_frequency" id="diet_frequency" required>
+                            <option value="5" {% if risk_score and risk_score['diet_frequency'] == 5 %}selected{% endif %}>Very High (&gt;5 times/day - Score 5)</option>
+                            <option value="3" {% if risk_score and risk_score['diet_frequency'] == 3 %}selected{% endif %}>Moderate (2-4 times/day - Score 3)</option>
+                            <option value="1" {% if risk_score and risk_score['diet_frequency'] == 1 %}selected{% endif %}>Low (0-1 time/day - Score 1)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="fluoride_use">3. Fluoride Use/Exposure:</label>
+                        <select name="fluoride_use" id="fluoride_use" required>
+                            <option value="5" {% if risk_score and risk_score['fluoride_use'] == 5 %}selected{% endif %}>Low (None - Score 5)</option>
+                            <option value="3" {% if risk_score and risk_score['fluoride_use'] == 3 %}selected{% endif %}>Moderate (Only toothpaste - Score 3)</option>
+                            <option value="1" {% if risk_score and risk_score['fluoride_use'] == 1 %}selected{% endif %}>High (Fluoridated water/toothpaste - Score 1)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="parental_compliance">4. Parental Compliance/Cooperation:</label>
+                        <select name="parental_compliance" id="parental_compliance" required>
+                            <option value="5" {% if risk_score and risk_score['parental_compliance'] == 5 %}selected{% endif %}>Low (Poor attendance, non-compliant - Score 5)</option>
+                            <option value="3" {% if risk_score and risk_score['parental_compliance'] == 3 %}selected{% endif %}>Moderate (Acceptable, needs reminding - Score 3)</option>
+                            <option value="1" {% if risk_score and risk_score['parental_compliance'] == 1 %}selected{% endif %}>High (Excellent cooperation, attends follow-up - Score 1)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-primary">Calculate Risk Score</button>
+                </form>
+                
+                <h2 class="section-title" style="margin-top: 30px;">Latest Risk Score</h2>
+                {% if risk_score %}
+                    <div class="risk-assessment-box">
+                        <div class="risk-level-display">
+                            {% set risk_pct = risk_score['risk_percentage'] | default(0) %}
+                            {% set risk_class = "risk-low" if risk_pct <= 25 else ("risk-moderate" if risk_pct <= 50 else ("risk-high" if risk_pct <= 75 else "risk-very-high")) %}
+
+                            <h4>RISK LEVEL: {{ risk_score['caries_risk_level'] }} ({{ risk_pct }}%)</h4>
+                            <p style="margin: 5px 0 0 0; font-size: 0.9rem;">Calculated on: {{ risk_score['score_date'] }}</p>
+
+                            <div class="progress-container">
+                                <div class="progress-bar {{ risk_class }}" style="width: {{ risk_pct }}%;">
+                                    {{ risk_pct }}%
+                                </div>
+                            </div>
+                        </div>
+
+                        <p style="font-size: 0.9rem; margin-top: 15px;">
+                            Based on: History ({{ risk_score['caries_history'] }}), Diet ({{ risk_score['diet_frequency'] }}), Fluoride ({{ risk_score['fluoride_use'] }}), Cooperation ({{ risk_score['parental_compliance'] }}).
+                        </p>
+                    </div>
+                {% else %}
+                    <div class="flash-message flash-warning">No risk assessment records found for this patient.</div>
+                {% endif %}
+
+
+                <h2 class="section-title" style="margin-top: 30px;">Add X-Ray</h2>
+                <form action="{{ url_for('handle_add_xray', patient_id=patient['id']) }}" method="POST" enctype="multipart/form-data">
+                    <div>
+                        <label for="xray_file">X-Ray File:</label>
+                        <input type="file" id="xray_file" name="xray_file" accept="image/png, image/jpeg, image/jpg" required>
+                    </div>
+                    <div>
+                        <label for="xray_notes">Notes:</label>
+                        <textarea id="xray_notes" name="notes"></textarea>
+                    </div>
+                    <button type="submit" class="btn-secondary">Upload X-Ray</button>
+                </form>
+
+                <h2 class="section-title" style="margin-top: 30px;">Uploaded X-Rays</h2>
+                {% if xrays %}
+                    {% for xray in xrays %}
+                    <div class="xray-block">
+                        <p><strong>Uploaded On:</strong> {{ xray['upload_date'] }}</p>
+                        <p><strong>Doctor's Notes:</strong> {{ xray['notes'] }}</p>
+                        <img src="{{ url_for('serve_upload', filename=xray['filename']) }}" alt="X-Ray Image">
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p>No X-Rays uploaded for this patient.</p>
+                {% endif %}
+
+                <h2 class="section-title" style="margin-top: 30px;">Add New Clinical Note</h2>
+                <form action="{{ url_for('handle_add_note', patient_id=patient['id']) }}" method="POST">
+                    <div>
+                        <label for="department">Department:</label>
+                        <select id="department" name="department">
+                            <option value="General">General</option>
+                            <option value="Pedodontic">Pedodontic</option>
+                            <option value="Periodontic">Periodontic</option>
+                            <option value="Operative">Operative</option>
+                            <option value="Oral Surgery">Oral Surgery</option>
+                            <option value="Fixed Prosthodontics">Fixed Prosthodontics</option>
+                            <option value="Removable Prosthodontics">Removable Prosthodontics</option>
+                        </select>
+                    </div>
+                    <div> <label for="diagnosis">Diagnosis:</label> <textarea id="diagnosis" name="diagnosis" required></textarea> </div>
+                    <div> <label for="prognosis">Prognosis:</label> <textarea id="prognosis" name="prognosis"></textarea> </div>
+                    <div> <label for="treatment_plan">Treatment Plan:</label> <textarea id="treatment_plan" name="treatment_plan"></textarea> </div>
+                    <div> <label for="instructions">Instructions:</label> <textarea id="instructions" name="instructions"></textarea> </div>
+                    <button type="submit">Save Clinical Note</button>
+                </form>
+
+                <h2 class="section-title" style="margin-top: 30px;">Add Prescription</h2>
+                <form action="{{ url_for('handle_add_prescription', patient_id=patient['id']) }}" method="POST">
+                    <div> <label for="med_name">Medication:</label> <input type="text" id="med_name" name="medication_name" required> </div>
+                    <div>
+                        <label for="med_dosage">Dosage:</label> <input type="text" id="med_dosage" name="dosage" class="short-input" placeholder="e.g: 500mg">
+                        <label for="med_freq" style="width:auto;">Frequency:</label> <input type="text" id="med_freq" name="frequency" class="short-input" placeholder="e.g: 3 times/day">
+                    </div>
+                    <div> <label for="med_duration">Duration:</label> <input type="text" id="med_duration" name="duration" placeholder="e.g: for 5 days"> </div>
+                    <button type="submit" class="btn-info">Add Prescription</button>
+                </form>
+                
+                <h2 class="section-title" style="margin-top: 30px;">Prescription History</h2>
+                <table>
+                    <thead>
+                        <tr> <th>Date</th> <th>Medication</th> <th>Dosage</th> <th>Frequency</th> <th>Duration</th> </tr>
+                    </thead>
+                    <tbody>
+                        {% for med in prescriptions %}
+                        <tr>
+                            <td>{{ med['prescription_date'] }}</td>
+                            <td>{{ med['medication_name'] }}</td>
+                            <td>{{ med['dosage'] }}</td>
+                            <td>{{ med['frequency'] }}</td>
+                            <td>{{ med['duration'] }}</td>
+                        </tr>
+                        {% endfor %}
+                        {% if not prescriptions %}
+                        <tr> <td colspan="5">No prescriptions found.</td> </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+
+                <h2 class="section-title" style="margin-top: 30px;">Previous Clinical Notes</h2>
+                {% if notes %}
+                    {% for note in notes %}
+                        <div class="note-block">
+                            <p><strong>Visit Date:</strong> {{ note['record_date'] }}</p>
+                            <p><strong>Department:</strong> {{ note['department'] }}</p>
+                            <p><strong>Diagnosis:</strong> {{ note['diagnosis'] }}</p>
+                            <p><strong>Treatment Plan:</strong> {{ note['treatment_plan'] }}</p>
+                            <p><strong>Instructions:</strong> {{ note['instructions'] }}</p>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p>No previous clinical notes found.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</body>
+</html>

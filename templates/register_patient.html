@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Register New Patient - Dentrix</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <a href="{{ url_for('dashboard') }}" class="logout-link"> &lt; Back to Dashboard</a>
+        
+        <h1>Register New Patient File</h1>
+        <form action="/add_patient" method="POST">
+
+            <h2 class="section-title">1. Personal Information</h2>
+            <div>
+                <label for="full_name">Full Name:</label>
+                <input type="text" id="full_name" name="full_name" required>
+            </div>
+            <div>
+                <label for="phone">Phone Number:</label>
+                <input type="text" id="phone" name="phone">
+            </div>
+            <div>
+                <label for="address">Address:</label>
+                <input type="text" id="address" name="address">
+            </div>
+            <div>
+                <label for="age">Age:</label>
+                <input type="number" id="age" name="age" style="width: 100px;">
+            </div>
+            <div>
+                <label for="occupation">Occupation:</label>
+                <input type="text" id="occupation" name="occupation">
+            </div>
+            <div>
+                <label for="marital_status">Marital Status:</label>
+                <input type="text" id="marital_status" name="marital_status">
+            </div>
+
+            <h2 class="section-title">2. Medical History</h2>
+            <div>
+                <label for="chief_complaint">Chief Complaint:</label>
+                <textarea id="chief_complaint" name="chief_complaint" required></textarea>
+            </div>
+            <div>
+                <label for="medical_history">Medical History / Allergies?</label>
+                <textarea id="medical_history" name="medical_history"></textarea>
+            </div>
+            <div>
+                <label for="surgical_history">Surgical History?</label>
+                <textarea id="surgical_history" name="surgical_history"></textarea>
+            </div>
+            
+            <hr>
+            <button type="submit">Save Patient File</button>
+        </form>
+    </div>
+</body>
+</html>

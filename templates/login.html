@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8"> 
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+    <title>Madix System - Patient Login</title> 
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"> 
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        body {
+            /* يتم الآن تعيين الصورة كخلفية لـ body */
+            background-image: url('{{ url_for('static', filename='dentistry_bg.jpg') }}');
+            background-size: cover;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            background-position: center center;
+            height: 100vh;
+            display: flex; /* لمركزة صندوق الدخول */
+            justify-content: center;
+            align-items: center;
+            position: relative; 
+        }
+    </style>
+</head>
+<body>
+    <div class="background-overlay"></div>
+    
+    <div class="login-container container">
+        
+        <h1>MADIX System</h1> 
+        <h2>Secure Patient Login</h2>
+
+        <form action="/login" method="POST">
+            <div>
+                <label for="username">Username:</label>
+                <input type="text" id="username" name="username" required>
+            </div>
+            <div>
+                <label for="password">Password:</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+            <button type="submit" class="btn-primary">Login</button>
+        </form>
+
+        <div class="messages">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="flash-message flash-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+
+        <hr style="margin: 25px 0;">
+
+        <div class="contact-links-section">
+            <h4>Need Assistance? Contact Us</h4>
+            
+            <div class="contact-info">
+                <p>
+                    <i class="fas fa-phone-alt"></i> 
+                    Call: <strong>+20 100 123 4567</strong>
+                </p>
+            </div>
+            
+            <div class="social-links">
+                <a href="https://www.instagram.com/your_account" target="_blank" class="social-icon instagram"><i class="fab fa-instagram"></i></a>
+                <a href="https://www.facebook.com/your_account" target="_blank" class="social-icon facebook"><i class="fab fa-facebook-f"></i></a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

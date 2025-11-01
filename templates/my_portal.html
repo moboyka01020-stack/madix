@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <title>Patient Portal - {% if patient %}{{ patient['full_name'] }}{% endif %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            {% if patient %}
+                <h1>Welcome, {{ patient['full_name'] }}</h1>
+            {% else %}
+                <h1>Welcome</h1>
+            {% endif %}
+            
+            <a href="{{ url_for('logout') }}" class="logout-link">Logout</a>
+        </div>
+
+        <p>This is your personal portal to track treatment plans and instructions from your doctor.</p>
+        
+        <div class="messages">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="flash-message flash-{{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+        
+        <h2 class="section-title" style="margin-top: 40px;">Online Consultation Request</h2>
+        <form action="{{ url_for('handle_online_consultation') }}" method="POST" enctype="multipart/form-data" class="consultation-form">
+            <input type="hidden" name="patient_id" value="{{ patient['id'] }}">
+            
+            <div class="consultation-group">
+                <h3>Submit a Question or Concern</h3>
+                <div>
+                    <label for="consultation_subject">Subject/Concern:</label>
+                    <input type="text" id="consultation_subject" name="subject" required>
+                </div>
+                <div>
+                    <label for="consultation_details">Details:</label>
+                    <textarea id="consultation_details" name="details" required></textarea>
+                </div>
+                <div>
+                    <label for="consultation_photos">Attach Photos (Up to 3):</label>
+                    <input type="file" id="consultation_photos" name="photos[]" multiple accept="image/png, image/jpeg, image/jpg">
+                </div>
+            </div>
+            <button type="submit" class="btn-success">Submit Consultation</button>
+        </form>
+        
+        <h2 class="section-title" style="margin-top: 40px;">Rate Your Experience</h2>
+        <form action="{{ url_for('handle_submit_review') }}" method="POST" class="rating-form">
+            <input type="hidden" name="patient_id" value="{{ patient['id'] }}">
+            
+            <div class="consultation-group">
+                <h3>Your Feedback is Important to Us</h3>
+                <div>
+                    <label for="review_rating">Overall Rating (1-5 Stars):</label>
+                    <select id="review_rating" name="rating" required>
+                        <option value="" disabled selected>Select Score...</option>
+                        <option value="5">5 Stars (Excellent)</option>
+                        <option value="4">4 Stars (Very Good)</option>
+                        <option value="3">3 Stars (Average)</option>
+                        <option value="2">2 Stars (Poor)</option>
+                        <option value="1">1 Star (Very Poor)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="service_type">Service Rated:</label>
+                    <input type="text" id="service_type" name="service_type" placeholder="e.g. Filling, Cleaning, Consultation">
+                </div>
+                <div>
+                    <label for="review_comments">Comments:</label>
+                    <textarea id="review_comments" name="comments" placeholder="Optional comments on your experience..."></textarea>
+                </div>
+            </div>
+            <button type="submit" class="btn-info">Submit Review</button>
+        </form>
+
+        <h2 class="section-title" style="margin-top: 30px;">Service Review History</h2>
+        {% if service_reviews %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Service Type</th>
+                        <th>Rating</th>
+                        <th>Comments</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for review in service_reviews %}
+                    <tr>
+                        <td>{{ review['review_date'] }}</td>
+                        <td>{{ review['service_type'] }}</td>
+                        <td>
+                            {% set stars = review['rating'] %}
+                            {% for i in range(stars) %}⭐{% endfor %} 
+                            ({{ stars }}/5)
+                        </td>
+                        <td>{{ review['comments'] if review['comments'] else 'No comments provided.' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="flash-message flash-info">You have not submitted any service reviews yet.</div>
+        {% endif %}
+        
+        
+        <h2 class="section-title">Your Details Summary</h2>
+        <div class="note-block">
+            <p><strong>Age:</strong> {{ patient['age'] }} | <strong>Phone:</strong> {{ patient['phone'] }} | <strong>Chief Complaint:</strong> {{ patient['chief_complaint'] }}</p>
+            <p><strong>Known Medical Issues:</strong> {{ patient['medical_history'] if patient['medical_history'] else 'None reported.' }}</p>
+        </div>
+
+        <h2 class="section-title" style="margin-top: 30px;">Your Next Appointment</h2>
+        {% if next_appointment %}
+            <div class="next-appointment">
+                <strong>Your Appointment is:</strong> {{ next_appointment['appointment_datetime'] }}<br>
+                <strong>Reason:</strong> {{ next_appointment['reason'] }}<br>
+                <p style="margin: 5px 0 0 0; font-size: 0.9rem;">Please arrive 10 minutes early. Status: {{ next_appointment['status'] }}</p>
+            </div>
+        {% else %}
+            <div class="flash-message flash-info">You have no upcoming appointments scheduled.</div>
+        {% endif %}
+
+        <h2 class="section-title" style="margin-top: 30px;">Your Caries Risk Score</h2>
+        {% if risk_score %}
+            <div class="risk-assessment-box">
+                <div class="risk-level-display">
+                    {% set risk_pct = risk_score['risk_percentage'] | default(0) %}
+                    {% set risk_class = "risk-low" if risk_pct <= 25 else ("risk-moderate" if risk_pct <= 50 else ("risk-high" if risk_pct <= 75 else "risk-very-high")) %}
+
+                    <h4>RISK LEVEL: {{ risk_score['caries_risk_level'] }} ({{ risk_pct }}%)</h4>
+                    <p style="margin: 5px 0 0 0; font-size: 0.9rem;">Calculated on: {{ risk_score['score_date'] }}</p>
+
+                    <div class="progress-container">
+                        <div class="progress-bar {{ risk_class }}" style="width: {{ risk_pct }}%;">
+                            {{ risk_pct }}%
+                        </div>
+                    </div>
+                </div>
+
+                <p style="font-size: 0.9rem; margin-top: 15px;">
+                    Risk assessment based on factors like Caries History and Diet Frequency. Please discuss this with your doctor.
+                </p>
+            </div>
+        {% else %}
+            <div class="flash-message flash-warning">
+                 Your Caries Risk Assessment has not been calculated yet. Please ask your doctor on your next visit.
+            </div>
+        {% endif %}
+
+
+        <h2 class="section-title" style="margin-top: 30px;">Appointment History</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Date & Time</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for appt in appointments %}
+                <tr>
+                    <td>{{ appt['appointment_datetime'] }}</td>
+                    <td>{{ appt['reason'] }}</td>
+                    <td>{{ appt['status'] }}</td>
+                </tr>
+                {% endfor %}
+                {% if not appointments %}
+                <tr>
+                    <td colspan="3">You have no scheduled appointments.</td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+
+        <h2 class="section-title">Your Prescriptions</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Medication</th>
+                    <th>Dosage</th>
+                    <th>Frequency</th>
+                    <th>Duration</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for med in prescriptions %}
+                <tr>
+                    <td>{{ med['prescription_date'] }}</td>
+                    <td>{{ med['medication_name'] }}</td>
+                    <td>{{ med['dosage'] }}</td>
+                    <td>{{ med['frequency'] }}</td>
+                    <td>{{ med['duration'] }}</td>
+                </tr>
+                {% endfor %}
+                {% if not prescriptions %}
+                <tr>
+                    <td colspan="5">You have no active prescriptions.</td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+
+        <h2 class="section-title">Your X-Rays</h2>
+        {% if xrays %}
+            {% for xray in xrays %}
+            <div class="xray-block">
+                <p><strong>Uploaded On:</strong> {{ xray['upload_date'] }}</p>
+                <p><strong>Doctor's Notes:</strong> {{ xray['notes'] }}</p>
+                <img src="{{ url_for('serve_upload', filename=xray['filename']) }}" alt="X-Ray Image">
+            </div>
+            {% endfor %}
+        {% else %}
+            <p>You have no X-Rays on file.</p>
+        {% endif %}
+
+
+        <h2 class="section-title">Clinical Records & Instructions</h2>
+        {% if notes %}
+            {% for note in notes %}
+                <div class="note-block">
+                    <h3>Update: {{ note['record_date'] }} (Department: {{ note['department'] }})</h3>
+                    <p><strong>Doctor's Diagnosis:</strong><br> {{ note['diagnosis'] }}</p>
+                    <p><strong>Treatment Plan:</strong><br> {{ note['treatment_plan'] }}</p>
+                    
+                    {% if note['instructions'] %}
+                    <div class="instructions">
+                        <strong>⚠️ Doctor's Instructions:</strong><br>
+                        <p>{{ note['instructions'] | nl2br }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% else %}
+            <p>You have no clinical records or instructions yet.</p>
+        {% endif %}
+    </div>
+</body>
+</html>

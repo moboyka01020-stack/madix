@@ -1,0 +1,16 @@
+# Python virtual environment
+venv/
+.venv/
+
+# Database
+dentrix.db
+
+# Compiled Python files
+__pycache__/
+*.pyc
+
+# Flask session files
+flask_session/
+
+# Uploaded files
+uploads/
